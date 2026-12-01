@@ -43,9 +43,25 @@ def label_swings(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def add_features(df: pd.DataFrame) -> pd.DataFrame:
+def _to_numpy_dtypes(df: pd.DataFrame) -> pd.DataFrame:
+    """pybaseball returns pandas nullable dtypes (Int64/Float64), whose comparisons yield pd.NA
+    and break `.astype(int)`. Convert to plain numpy dtypes: NA -> NaN (dropped later by
+    build_model_table); integer columns without missing values stay int64 (IDs, counts)."""
     df = df.copy()
-    # Handedness normalization: mirror lefties so arm-side is always positive x.
+    for c in df.columns:
+        dt = df[c].dtype
+        if isinstance(dt, pd.api.extensions.ExtensionDtype) and pd.api.types.is_numeric_dtype(dt):
+            if pd.api.types.is_integer_dtype(dt) and not df[c].isna().any():
+                df[c] = df[c].astype("int64")
+            else:
+                df[c] = df[c].astype("float64")
+    return df
+
+
+def add_features(df: pd.DataFrame) -> pd.DataFrame:
+    df = _to_numpy_dtypes(df)
+    # Handedness normalization: mirror lefties onto the right-hander frame (Statcast x is
+    # catcher's view, so for RHP arm-side movement/location is NEGATIVE x, glove-side positive).
     flip = np.where(df["p_throws"] == "L", -1, 1)
     df["pfx_x_n"] = df["pfx_x"] * flip
     df["plate_x_n"] = df["plate_x"] * flip
@@ -61,7 +77,7 @@ def add_features(df: pd.DataFrame) -> pd.DataFrame:
     df["dist_from_zone"] = np.sqrt(dx ** 2 + dz ** 2)
     df["in_zone"] = (df["dist_from_zone"] == 0).astype(int)
 
-    df["same_hand"] = (df["p_throws"] == df["stand"]).astype(int)
+    df["same_hand"] = (df["p_throws"] == df["stand"]).fillna(False).astype(int)
 
     # Difference from the pitcher's primary fastball (season averages).
     fb = df[df["pitch_type"].isin(FASTBALLS)]
@@ -109,6 +125,8 @@ def load_raw(path="../data/raw") -> pd.DataFrame:
 
 def build_model_table(raw: pd.DataFrame) -> pd.DataFrame:
     """raw Statcast pitches -> one row per swing with target + features."""
-    df = add_features(label_swings(raw))
+    # Features first, on ALL pitches, so each pitcher's primary-fastball baseline is his true
+    # season average (not just the fastballs batters happened to swing at); then keep swings.
+    df = label_swings(add_features(raw))
     df["game_date"] = pd.to_datetime(df["game_date"])
     return df[ID_COLS + [TARGET] + ALL_FEATURES].dropna(subset=ALL_FEATURES).reset_index(drop=True)
