@@ -1,5 +1,5 @@
 # What Makes a Pitch Unhittable?
-### Predicting swing-and-miss outcomes in MLB with Statcast — DATA 144 Final Project
+### Predicting swing-and-miss outcomes in MLB with Statcast
 
 **Team:** Matthew Baur, Kyriakos Sioukas, Daniel Rascher
 
