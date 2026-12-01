@@ -2,10 +2,9 @@
 ### Predicting swing-and-miss outcomes in MLB with Statcast — DATA 144 Final Project
 
 **Team:** Matthew Baur, Kyriakos Sioukas, Daniel Rascher
-**Due:** Wed Dec 2, 11:59pm (slides PDF + code zip on Gradescope)
 
 ## Question
-Given a pitch the batter swung at, what is the probability it's a whiff — and which pitch
+Given a pitch the batter swung at, what is the probability it's a whiff. Which pitch
 characteristics (stuff, location, context) drive that probability?
 
 **Target (whiff = the batter swung and made no contact at all):**
@@ -39,16 +38,11 @@ jupyter lab
 ```
 **Read `CONTRACTS.md` first.** Run `01_pull` once on a laptop, commit `data/raw/`, then everyone works from the repo.
 
-## Ground rules
-- Split train/test **by date** (e.g. Apr–Jul train, Aug–Sep test), never random rows.
-- No post-pitch columns as features (`launch_speed`, `events`, `estimated_*`, `delta_run_exp`, ...).
-- Pull before you push; one person per notebook at a time to avoid merge conflicts.
-
 ## Known limitations
 - **Cutter-first pitchers get an odd fastball baseline.** The "primary fastball" is whichever of
   four-seam (FF), sinker (SI) or cutter (FC) a pitcher threw most. For pitchers who throw the cutter most
-  (e.g. Drew Rasmussen, Tanner Bibee, Chad Patrick), the cutter becomes the baseline, so their
-  four-seamers show `velo_diff_fb` of +5 to +8 mph. That's real, but it reads oddly as "speed contrast."
+  (Drew Rasmussen, Tanner Bibee, Chad Patrick), the cutter becomes the baseline, so their
+  four-seamers show `velo_diff_fb` of +5 to +8 mph. The metric is real, but it reads as "speed contrast."
   It affects roughly 1,500 of 337k swings, which is too few to move results. A fix would be to prefer FF/SI
   and fall back to FC only when a pitcher throws neither. Left as is because of the deadline.
 - **Fastball baselines use the full season**, including the Aug–Sep test months. This isn't target leakage
