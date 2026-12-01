@@ -81,9 +81,34 @@ def add_features(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+ALL_FEATURES = [c for g in FEATURE_GROUPS.values() for c in g]
+CATEGORICAL = ["pitch_type"]
+NUMERIC = [c for c in ALL_FEATURES if c not in CATEGORICAL]
+ID_COLS = ["game_date", "game_pk", "at_bat_number", "pitch_number",
+           "pitcher", "batter", "player_name", "p_throws", "stand"]
+TARGET = "whiff"
+SEED = 144
+TRAIN_END = "2026-08-01"   # train: game_date < TRAIN_END ; test: >= TRAIN_END
+VALID_START = "2026-07-01" # tuning: fit on < VALID_START, validate on [VALID_START, TRAIN_END)
+
+RAW_COLS = [
+    "game_date", "game_pk", "game_type", "at_bat_number", "pitch_number", "pitcher", "batter",
+    "player_name", "p_throws", "stand", "description", "pitch_type", "release_speed",
+    "release_spin_rate", "spin_axis", "pfx_x", "pfx_z", "plate_x", "plate_z", "sz_top", "sz_bot",
+    "release_extension", "release_pos_x", "release_pos_z", "balls", "strikes", "zone",
+]
+
+
+def load_raw(path="../data/raw") -> pd.DataFrame:
+    """Read all monthly raw parquet files into one DataFrame."""
+    import glob
+    files = sorted(glob.glob(f"{path}/statcast_*.parquet"))
+    assert files, f"no raw files in {path}"
+    return pd.concat([pd.read_parquet(f) for f in files], ignore_index=True)
+
+
 def build_model_table(raw: pd.DataFrame) -> pd.DataFrame:
     """raw Statcast pitches -> one row per swing with target + features."""
     df = add_features(label_swings(raw))
-    keep = ["game_date", "game_pk", "pitcher", "batter", "player_name", "p_throws", "stand", "whiff"]
-    feats = [c for g in FEATURE_GROUPS.values() for c in g]
-    return df[keep + feats].dropna(subset=feats)
+    df["game_date"] = pd.to_datetime(df["game_date"])
+    return df[ID_COLS + [TARGET] + ALL_FEATURES].dropna(subset=ALL_FEATURES).reset_index(drop=True)

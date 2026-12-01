@@ -1,5 +1,4 @@
-data/*
-!data/.gitkeep
+# Data IS committed (repo is the handoff point between team members/chats) — keep each file < 95MB.
 __pycache__/
 .ipynb_checkpoints/
 .DS_Store

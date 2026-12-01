@@ -14,7 +14,9 @@ characteristics (stuff, location, context) drive that probability?
 
 ## Layout
 ```
-data/                  # Statcast pulls (parquet) — gitignored, regenerate with 01_pull
+data/raw/              # Statcast pulls, one parquet per month (committed)
+data/model_table.parquet
+models/ results/ handoff/   # see CONTRACTS.md
 notebooks/
   01_pull.ipynb        # pybaseball pull → data/statcast_raw.parquet
   02_eda.ipynb         # whiff rates by pitch type, location heatmaps
@@ -30,8 +32,7 @@ figures/               # exported plots for slides
 pip install -r requirements.txt
 jupyter lab
 ```
-Run `01_pull` once (takes a while), then everyone works from the saved parquet.
-Share `data/*.parquet` via Drive — it's too big for git.
+**Read `CONTRACTS.md` first.** Run `01_pull` once on a laptop, commit `data/raw/`, then everyone works from the repo.
 
 ## Ground rules
 - Split train/test **by date** (e.g. Apr–Jul train, Aug–Sep test), never random rows.
