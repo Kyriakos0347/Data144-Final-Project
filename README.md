@@ -27,6 +27,7 @@ notebooks/
   03_features.ipynb    # build model table → data/model_table.parquet
   04_models.ipynb      # logistic regression, AdaBoost, MLP, (GBM) + feature-group ablation
   05_case_studies.ipynb# pitcher / batter whiff-probability heatmaps
+  06_fastball_history.ipynb # sensitivity to using only earlier fastballs
 src/features.py        # shared target + feature engineering (import this, don't copy-paste)
 figures/               # exported plots for slides
 ```
@@ -45,8 +46,9 @@ jupyter lab
   four-seamers show `velo_diff_fb` of +5 to +8 mph. The metric is real, but it reads as "speed contrast."
   It affects roughly 1,500 of 337k swings, which is too few to move results. A fix would be to prefer FF/SI
   and fall back to FC only when a pitcher throws neither. Left as is because of the deadline.
-- **Fastball baselines use the full season**, including the Aug–Sep test months. This isn't target leakage
-  (no outcomes are used), but a stricter version would compute baselines from training months only.
+- **The main model uses full-season fastball averages**, including pitches thrown after the swing being scored.
+  Replacing them with averages available before each game date moved held-out average precision from
+  0.5946 to 0.5952 on the same swings. [Fastball-history comparison](handoff/07_fastball_history.md)
 - `in_zone` / `dist_from_zone` use a fixed plate half-width (0.83 ft) and Statcast's per-pitch batter zone
   estimates (`sz_top`/`sz_bot`). They agree with Statcast's own `zone` on 94.2% of swings; the
   disagreements are edge pitches.
