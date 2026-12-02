@@ -5,10 +5,10 @@
   AdaBoost, MLP, and HistGradientBoosting. Each is one sklearn `Pipeline` made of a `ColumnTransformer`
   (StandardScaler on `NUMERIC`, `OneHotEncoder(handle_unknown="ignore")` on `CATEGORICAL`) followed by the
   classifier. All constants and feature lists are imported from `src/features.py`.
-- **Split** (from `src/features.py`): tuning fits on `game_date < VALID_START` (Apr–Jun, 176,331 swings) and
+- **Split** (from `src/features.py`): tuning fits on `game_date < VALID_START` (Mar 25–Jun 30, 176,331 swings) and
   validates on `[VALID_START, TRAIN_END)` (July, 52,250). The chosen settings were then **refit on the
   full train split** (< Aug 1, 228,581). The **test set** (Aug–Sep, 108,557) was scored once, at the end.
-  No tuning decisions used test data.
+  The notebook locks the family and its settings on July and writes them to `results/validation_selection.json` before refitting.
 - **Selection rule:** highest validation PR-AUC, with log loss as the tiebreak. PR-AUC is the headline
   metric because whiffs are the minority class (test base rate 0.228).
 - Feature-group ablation for the best model, scored on test.
@@ -22,8 +22,8 @@
 | mlp | hidden ∈ {(64,32), (128,64)} × alpha ∈ {1e-4, 1e-3}; early_stopping, batch 512; tuned on a 100k sample | **(64, 32), alpha 1e-4** | The smaller net was slightly better (0.588 vs 0.586), so the larger one doesn't help. Alpha made almost no difference. The full-train refit early-stopped after 15 epochs. |
 | hgb | lr ∈ {0.05, 0.1} × max_leaf_nodes ∈ {31, 63}; max_iter 500 with early stopping, l2 = 1.0 | **lr 0.05, 63 leaves** | Best on both validation PR-AUC (0.592) and log loss. All four configs were within 0.0015. The refit stopped at 337 trees. |
 
-AdaBoost and MLP were tuned on a 100k random sample (`SEED = 144`) of the Apr–Jun rows to keep the grid quick,
-then refit on the full train split. Logreg and HGB were tuned on all Apr–Jun rows.
+AdaBoost and MLP were tuned on a 100k random sample (`SEED = 144`) of the Mar–Jun rows to keep the grid quick,
+then refit on the full train split. Logreg and HGB were tuned on all Mar–Jun rows.
 
 ## Results (test set, Aug–Sep 2026, n = 108,557; `results/metrics.csv`)
 | model | ROC-AUC | PR-AUC | log loss | Brier | fit (s) |
@@ -35,7 +35,7 @@ then refit on the full train split. Logreg and HGB were tuned on all Apr–Jun r
 
 A model that always predicts the base rate gets PR-AUC 0.228, Brier ≈ 0.176 and log loss ≈ 0.536.
 
-**Best model: `hgb` (HistGradientBoosting).** It is best on every metric, so `models/best_model.joblib` is the HGB pipeline.
+**Best model: `hgb` (HistGradientBoosting).** It led July average precision (0.5922, followed by the MLP at 0.5885). The saved HGB pipeline also led all four reported test metrics.
 The MLP is a close second (−0.005 PR-AUC). Both nonlinear models clearly beat the linear baseline (+0.05 PR-AUC, +0.05 ROC-AUC),
 which fits the EDA: whiff rate depends on location in a non-monotone way (zone edges, chase pitches) and on pitch type × location interactions.
 
