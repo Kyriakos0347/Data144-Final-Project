@@ -130,3 +130,26 @@ def build_model_table(raw: pd.DataFrame) -> pd.DataFrame:
     df = label_swings(add_features(raw))
     df["game_date"] = pd.to_datetime(df["game_date"])
     return df[ID_COLS + [TARGET] + ALL_FEATURES].dropna(subset=ALL_FEATURES).reset_index(drop=True)
+
+
+def location_grid(base_row: pd.Series, xs=None, zs=None, sz_bot=1.6, sz_top=3.4) -> pd.DataFrame:
+    """Rows for a location heatmap: copies of `base_row` (one pitch's ALL_FEATURES) placed at every
+    (plate_x_n, plate_z_norm) grid point, with the DERIVED location features (in_zone,
+    dist_from_zone) recomputed so they agree with the new location. Never vary plate_x_n /
+    plate_z_norm alone; the model leans heavily on in_zone and dist_from_zone.
+    Grid ranges default to CONTRACTS §5. sz_bot/sz_top: batter zone (ft) used to convert
+    plate_z_norm back to feet; pass a specific batter's medians for a batter case study."""
+    xs = np.linspace(-1.5, 1.5, 31) if xs is None else np.asarray(xs)
+    zs = np.linspace(-0.5, 1.5, 31) if zs is None else np.asarray(zs)
+    X, Z = np.meshgrid(xs, zs)
+    g = pd.DataFrame([base_row[ALL_FEATURES]] * X.size).reset_index(drop=True)
+    g["plate_x_n"] = X.ravel()
+    g["plate_z_norm"] = Z.ravel()
+    plate_z = sz_bot + g["plate_z_norm"] * (sz_top - sz_bot)
+    dx = (g["plate_x_n"].abs() - 0.83).clip(lower=0)
+    dz = np.maximum(sz_bot - plate_z, plate_z - sz_top).clip(lower=0)
+    g["dist_from_zone"] = np.sqrt(dx ** 2 + dz ** 2)
+    g["in_zone"] = (g["dist_from_zone"] == 0).astype(int)
+    for c in NUMERIC:
+        g[c] = g[c].astype("float64") if c not in ("in_zone", "balls", "strikes", "same_hand") else g[c].astype("int64")
+    return g

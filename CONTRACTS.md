@@ -60,3 +60,8 @@ and write the problem in your `handoff/` note instead of working around it.
 - `results/importance.csv` columns: `feature, importance_mean, importance_std, method`.
 - Case-study heatmaps: predicted P(whiff) over a plate grid (`plate_x_n` −1.5…1.5 ft, `plate_z_norm` −0.5…1.5),
   catcher's view, strike zone drawn, one pitcher and one batter.
+- **Grid rows must be built with `src.features.location_grid()`**, which recomputes `in_zone` and
+  `dist_from_zone` for each grid point. Changing only `plate_x_n`/`plate_z_norm` gives wrong heatmaps
+  (the model leans on the derived zone features: the same pitch scores 0.54 vs 0.90 depending on them).
+- `plate_x_n` is in the pitcher's mirrored frame (glove side = +x for both hands). For a left-handed pitcher,
+  either label the axis "arm side ← → glove side" or multiply x by −1 to show the true catcher's view.
