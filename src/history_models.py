@@ -8,16 +8,16 @@ from sklearn.pipeline import Pipeline
 def history_pipeline(published, features):
     """Unfitted copy of a published pipeline that only uses `features`."""
     pipe = clone(published)
-    steps = []
-    for name, tf, cols in pipe.named_steps["pre"].transformers:
-        keep = [c for c in cols if c in features]
-        if not keep:
+    parts = []
+    for nm, tf, cols in pipe.named_steps["pre"].transformers:
+        kept = [c for c in cols if c in features]
+        if not kept:
             continue
-        if name == "num" and not isinstance(pipe.named_steps["clf"], HistGradientBoostingClassifier):
+        if nm == "num" and not isinstance(pipe.named_steps["clf"], HistGradientBoostingClassifier):
             tf = Pipeline([
                 ("median", SimpleImputer(strategy="median", keep_empty_features=True)),
                 ("scale", tf),
             ])
-        steps.append((name, tf, keep))
-    pipe.set_params(pre__transformers=steps)
+        parts.append((nm, tf, kept))
+    pipe.set_params(pre__transformers=parts)
     return pipe

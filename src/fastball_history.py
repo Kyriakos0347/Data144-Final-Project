@@ -12,34 +12,34 @@ def prior_fastball_averages(raw):
     FC. Each measurement has its own denominator. A pitcher has no baseline on
     their first date or before they have thrown a fastball.
     """
-    keys = ["pitcher", "game_date"]
-    by_type = keys + ["pitch_type"]
+    k = ["pitcher", "game_date"]
+    keys_pt = k + ["pitch_type"]
     cols = ["release_speed", "pfx_x_n", "pfx_z"]
-    pitches = raw[by_type + ["release_speed", "pfx_x", "pfx_z", "p_throws"]].copy()
-    pitches["game_date"] = pd.to_datetime(pitches["game_date"]).dt.normalize()
-    fb = pitches.loc[pitches["pitch_type"].isin(FASTBALLS)].copy()
+    p = raw[keys_pt + ["release_speed", "pfx_x", "pfx_z", "p_throws"]].copy()
+    p["game_date"] = pd.to_datetime(p["game_date"]).dt.normalize()
+    fb = p.loc[p["pitch_type"].isin(FASTBALLS)].copy()
     fb["pfx_x_n"] = fb["pfx_x"] * np.where(fb["p_throws"] == "L", -1, 1)
     fb[cols] = fb[cols].astype("float64")
 
     order = {"FF": 0, "SI": 1, "FC": 2}
-    types = sorted(FASTBALLS, key=lambda name: (order.get(name, len(order)), name))
-    grid = pitches[keys].drop_duplicates().merge(pd.DataFrame({"pitch_type": types}), how="cross")
-    grp = fb.groupby(by_type, observed=True)
-    daily = pd.concat(
+    fbtypes = sorted(FASTBALLS, key=lambda name: (order.get(name, len(order)), name))
+    grid = p[k].drop_duplicates().merge(pd.DataFrame({"pitch_type": fbtypes}), how="cross")
+    grp = fb.groupby(keys_pt, observed=True)
+    perday = pd.concat(
         [grp.size().rename("pitch_count"),
          grp[cols].sum().add_suffix("_sum"),
          grp[cols].count().add_suffix("_count")],
         axis=1,
     )
-    hist = grid.join(daily, on=by_type).sort_values(by_type)
-    today = hist[daily.columns].fillna(0)
-    cum = today.groupby([hist["pitcher"], hist["pitch_type"]]).cumsum()
-    hist[daily.columns] = cum - today
+    hist = grid.join(perday, on=keys_pt).sort_values(keys_pt)
+    day = hist[perday.columns].fillna(0)
+    cum = day.groupby([hist["pitcher"], hist["pitch_type"]]).cumsum()
+    hist[perday.columns] = cum - day
 
-    hist["pitch_type"] = pd.Categorical(hist["pitch_type"], categories=types, ordered=True)
+    hist["pitch_type"] = pd.Categorical(hist["pitch_type"], categories=fbtypes, ordered=True)
     top = hist.sort_values(
-        keys + ["pitch_count", "pitch_type"], ascending=[True, True, False, True]
-    ).drop_duplicates(keys).set_index(keys)
+        k + ["pitch_count", "pitch_type"], ascending=[True, True, False, True]
+    ).drop_duplicates(k).set_index(k)
     avg = pd.DataFrame(index=top.index)
     for name in cols:
         cnt = top[name + "_count"]
@@ -50,11 +50,11 @@ def prior_fastball_averages(raw):
 def with_prior_fastball_gaps(swings, raw):
     """Copy of the swings with the three season-average fastball gaps replaced."""
     avg = prior_fastball_averages(raw)
-    dates = pd.to_datetime(swings["game_date"]).dt.normalize()
-    idx = pd.MultiIndex.from_arrays([swings["pitcher"], dates], names=avg.index.names)
+    days = pd.to_datetime(swings["game_date"]).dt.normalize()
+    idx = pd.MultiIndex.from_arrays([swings["pitcher"], days], names=avg.index.names)
     refs = avg.reindex(idx)
     out = swings.copy()
-    for col, gap in [("release_speed", "velo_diff_fb"), ("pfx_x_n", "pfx_x_diff_fb"),
+    for col, diffcol in [("release_speed", "velo_diff_fb"), ("pfx_x_n", "pfx_x_diff_fb"),
                          ("pfx_z", "pfx_z_diff_fb")]:
-        out[gap] = swings[col].to_numpy(dtype=float, na_value=np.nan) - refs[col + "_fb"].to_numpy()
+        out[diffcol] = swings[col].to_numpy(dtype=float, na_value=np.nan) - refs[col + "_fb"].to_numpy()
     return out
