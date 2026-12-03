@@ -46,7 +46,7 @@ and write the problem in your `handoff/` note instead of working around it.
   `model.predict_proba(df[ALL_FEATURES])[:, 1]` returns P(whiff) for any DataFrame with those columns.
   Refit on the full train split. Also save each model as `models/<model_name>.joblib` if < 95MB.
 - `model_name` values: `logreg`, `adaboost`, `mlp`, `hgb` (optional).
-- `results/metrics.csv` columns: `model, feature_set, roc_auc, pr_auc, log_loss, brier, n_train, n_test, fit_seconds`
+- `results/metrics.csv` columns: `model, feature_set, roc_auc, pr_auc, log_loss, n_train, n_test, fit_seconds`
   (test-set scores, `feature_set = "all"`).
 - `results/ablation.csv`: same columns, best model only, `feature_set` ∈ {`stuff`, `location`, `stuff+location`, `all`}
   built from `FEATURE_GROUPS` keys: `stuff` = stuff, `location` = location,
@@ -57,7 +57,9 @@ and write the problem in your `handoff/` note instead of working around it.
   install the same scikit-learn version before loading the joblib.
 
 ## §5 Interpretation outputs
-- `results/importance.csv` columns: `feature, importance_mean, importance_std, method`.
+- `results/importance.csv` columns: `feature, importance_mean, importance_std, method`. `method` is `drop_column`
+  (retrain without one feature) or `drop_group` (retrain without a whole `FEATURE_GROUPS` group); `importance_std` is empty.
+- `results/threshold_metrics.csv`: accuracy, precision and recall for each model at threshold 0.5 (from notebook 04).
 - Case-study heatmaps: predicted P(whiff) over a plate grid (`plate_x_n` −1.5…1.5 ft, `plate_z_norm` −0.5…1.5),
   catcher's view, strike zone drawn, one pitcher and one batter.
 - **Grid rows must be built with `src.features.location_grid()`**, which recomputes `in_zone` and

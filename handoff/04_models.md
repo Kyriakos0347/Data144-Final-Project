@@ -1,5 +1,8 @@
 # Stage 4: Modeling handoff
 
+> **Update (Dec 2):** calibration curves and the Brier score were removed because they weren't covered in class. `model_calibration.png` is replaced by `model_confusion.png` (confusion matrix for gradient boosting at threshold 0.5), and accuracy/precision/recall for all four models are in `results/threshold_metrics.csv`. Mentions of Brier and calibration below are out of date.
+
+
 ## What was done
 - Trained four classifiers for P(whiff | swing) on `data/model_table.parquet`: logistic regression,
   AdaBoost, MLP, and HistGradientBoosting. Each is one sklearn `Pipeline` made of a `ColumnTransformer`

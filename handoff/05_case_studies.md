@@ -1,5 +1,8 @@
 # Stage 5: Interpretation & case studies (handoff)
 
+> **Update (Dec 2):** permutation importance and the partial-dependence plots were removed because they weren't covered in class. Importance is now drop-column importance: gradient boosting is retrained without each feature (and without each feature group) and the drop in test PR-AUC is recorded in `results/importance.csv` and `interp_importance*.png`. The `interp_pdp_*.png` figures no longer exist. Permutation and PDP numbers below are out of date; the case-study heatmaps are unchanged.
+
+
 ## What was done
 - Installed scikit-learn 1.9.1 (from `results/versions.json`; pandas 3.0.5 and numpy 2.5.3 also match) and loaded `models/best_model.joblib`
   (the HGB pipeline). Checked that it reproduces `p_hgb` in `results/test_predictions.parquet` exactly.
