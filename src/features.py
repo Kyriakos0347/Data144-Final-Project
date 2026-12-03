@@ -1,6 +1,6 @@
-"""Shared target definition and feature engineering for the swing-and-miss project.
+"""Target definition and feature engineering for the whiff model.
 
-Import from notebooks with:
+From a notebook:
     import sys; sys.path.append("..")
     from src.features import build_model_table, FEATURE_GROUPS
 """
@@ -9,12 +9,12 @@ import pandas as pd
 
 WHIFF = {"swinging_strike", "swinging_strike_blocked"}
 CONTACT = {"foul", "hit_into_play"}
-# TEAM DECISION: foul tips. Set True to count them as whiffs, False to count as contact.
+# Foul tips count as contact. Set True to count them as whiffs instead.
 FOUL_TIP_IS_WHIFF = False
 
 FASTBALLS = {"FF", "SI", "FC"}
 
-# Columns that leak the outcome — never use as features.
+# Columns that leak the outcome. Don't use these as features.
 LEAKY = [
     "description", "events", "type", "launch_speed", "launch_angle", "hit_distance_sc",
     "estimated_ba_using_speedangle", "estimated_woba_using_speedangle", "woba_value",
@@ -35,18 +35,18 @@ FEATURE_GROUPS = {
 
 
 def label_swings(df: pd.DataFrame) -> pd.DataFrame:
-    """Keep only swings (no bunts) and add the binary `whiff` target."""
+    """Keep swings only (no bunts) and add the 0/1 `whiff` target."""
     whiff = set(WHIFF) | ({"foul_tip"} if FOUL_TIP_IS_WHIFF else set())
     contact = set(CONTACT) | (set() if FOUL_TIP_IS_WHIFF else {"foul_tip"})
-    out = df[df["description"].isin(whiff | contact)].copy()
-    out["whiff"] = out["description"].isin(whiff).astype(int)
-    return out
+    sw = df[df["description"].isin(whiff | contact)].copy()
+    sw["whiff"] = sw["description"].isin(whiff).astype(int)
+    return sw
 
 
 def _to_numpy_dtypes(df: pd.DataFrame) -> pd.DataFrame:
-    """pybaseball returns pandas nullable dtypes (Int64/Float64), whose comparisons yield pd.NA
-    and break `.astype(int)`. Convert to plain numpy dtypes: NA -> NaN (dropped later by
-    build_model_table); integer columns without missing values stay int64 (IDs, counts)."""
+    """pybaseball gives nullable dtypes (Int64/Float64). Comparisons on those return pd.NA
+    and break .astype(int), so convert to numpy dtypes. NA becomes NaN (dropped later in
+    build_model_table) and int columns with no missing values stay int64 (IDs, counts)."""
     df = df.copy()
     for c in df.columns:
         dt = df[c].dtype
@@ -60,8 +60,8 @@ def _to_numpy_dtypes(df: pd.DataFrame) -> pd.DataFrame:
 
 def add_features(df: pd.DataFrame) -> pd.DataFrame:
     df = _to_numpy_dtypes(df)
-    # Handedness normalization: mirror lefties onto the right-hander frame (Statcast x is
-    # catcher's view, so for RHP arm-side movement/location is NEGATIVE x, glove-side positive).
+    # Mirror lefties so everyone is in the righty frame. Statcast x is the catcher's view,
+    # so for a RHP arm-side movement/location is negative x and glove side is positive.
     flip = np.where(df["p_throws"] == "L", -1, 1)
     df["pfx_x_n"] = df["pfx_x"] * flip
     df["plate_x_n"] = df["plate_x"] * flip
@@ -70,7 +70,7 @@ def add_features(df: pd.DataFrame) -> pd.DataFrame:
     # Vertical location scaled to the batter's zone: 0 = bottom, 1 = top.
     df["plate_z_norm"] = (df["plate_z"] - df["sz_bot"]) / (df["sz_top"] - df["sz_bot"])
 
-    # Zone: plate is 17in wide (~0.83 ft half-width incl. ball radius ~0.12 ft).
+    # Plate is 17 in wide, so ~0.83 ft half-width counting the ball radius (~0.12 ft).
     half_w = 0.83
     dx = (df["plate_x"].abs() - half_w).clip(lower=0)
     dz = np.maximum(df["sz_bot"] - df["plate_z"], df["plate_z"] - df["sz_top"]).clip(lower=0)
@@ -79,14 +79,14 @@ def add_features(df: pd.DataFrame) -> pd.DataFrame:
 
     df["same_hand"] = (df["p_throws"] == df["stand"]).fillna(False).astype(int)
 
-    # Difference from the pitcher's primary fastball (season averages).
+    # Gap from the pitcher's main fastball (season averages).
     fb = df[df["pitch_type"].isin(FASTBALLS)]
-    primary = (
+    top = (
         fb.groupby(["pitcher", "pitch_type"]).size().reset_index(name="n")
         .sort_values("n").drop_duplicates("pitcher", keep="last")[["pitcher", "pitch_type"]]
     )
     fb_avg = (
-        fb.merge(primary, on=["pitcher", "pitch_type"])
+        fb.merge(top, on=["pitcher", "pitch_type"])
         .groupby("pitcher")[["release_speed", "pfx_x_n", "pfx_z"]].mean()
         .add_suffix("_fb")
     )
@@ -124,21 +124,21 @@ def load_raw(path="../data/raw") -> pd.DataFrame:
 
 
 def build_model_table(raw: pd.DataFrame) -> pd.DataFrame:
-    """raw Statcast pitches -> one row per swing with target + features."""
-    # Features first, on ALL pitches, so each pitcher's primary-fastball baseline is his true
-    # season average (not just the fastballs batters happened to swing at); then keep swings.
+    """Turn raw Statcast pitches into one row per swing with the target and features."""
+    # Build features on all pitches so each pitcher's fastball baseline is his full-season
+    # average, not just the fastballs batters swung at. Then keep the swings.
     df = label_swings(add_features(raw))
     df["game_date"] = pd.to_datetime(df["game_date"])
     return df[ID_COLS + [TARGET] + ALL_FEATURES].dropna(subset=ALL_FEATURES).reset_index(drop=True)
 
 
 def location_grid(base_row: pd.Series, xs=None, zs=None, sz_bot=1.6, sz_top=3.4) -> pd.DataFrame:
-    """Rows for a location heatmap: copies of `base_row` (one pitch's ALL_FEATURES) placed at every
-    (plate_x_n, plate_z_norm) grid point, with the DERIVED location features (in_zone,
-    dist_from_zone) recomputed so they agree with the new location. Never vary plate_x_n /
-    plate_z_norm alone; the model leans heavily on in_zone and dist_from_zone.
-    Grid ranges default to CONTRACTS §5. sz_bot/sz_top: batter zone (ft) used to convert
-    plate_z_norm back to feet; pass a specific batter's medians for a batter case study."""
+    """Rows for a location heatmap.
+
+    Copies `base_row` (one pitch's ALL_FEATURES) to every (plate_x_n, plate_z_norm) grid
+    point and recomputes in_zone and dist_from_zone to match. The model leans heavily on
+    those two, so don't move the location without updating them. sz_bot/sz_top are the
+    batter's zone in feet; pass one batter's medians for a batter case study."""
     xs = np.linspace(-1.5, 1.5, 31) if xs is None else np.asarray(xs)
     zs = np.linspace(-0.5, 1.5, 31) if zs is None else np.asarray(zs)
     X, Z = np.meshgrid(xs, zs)

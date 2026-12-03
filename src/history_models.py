@@ -6,18 +6,18 @@ from sklearn.pipeline import Pipeline
 
 
 def history_pipeline(published, features):
-    """Start a fresh fit with the published settings and a subset of the input columns."""
-    model = clone(published)
-    blocks = []
-    for name, transformer, columns in model.named_steps["pre"].transformers:
-        selected = [column for column in columns if column in features]
-        if not selected:
+    """Unfitted copy of a published pipeline that only uses `features`."""
+    pipe = clone(published)
+    steps = []
+    for name, tf, cols in pipe.named_steps["pre"].transformers:
+        keep = [c for c in cols if c in features]
+        if not keep:
             continue
-        if name == "num" and not isinstance(model.named_steps["clf"], HistGradientBoostingClassifier):
-            transformer = Pipeline([
+        if name == "num" and not isinstance(pipe.named_steps["clf"], HistGradientBoostingClassifier):
+            tf = Pipeline([
                 ("median", SimpleImputer(strategy="median", keep_empty_features=True)),
-                ("scale", transformer),
+                ("scale", tf),
             ])
-        blocks.append((name, transformer, selected))
-    model.set_params(pre__transformers=blocks)
-    return model
+        steps.append((name, tf, keep))
+    pipe.set_params(pre__transformers=steps)
+    return pipe
