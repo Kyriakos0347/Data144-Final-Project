@@ -1,4 +1,3 @@
-"""Pregame fastball baselines for the optional fastball-history check."""
 import numpy as np
 import pandas as pd
 
@@ -6,12 +5,6 @@ from .features import FASTBALLS
 
 
 def prior_fastball_averages(raw):
-    """Averages of each pitcher's most-used fastball, from earlier dates only.
-
-    All pitches count toward usage, takes included. Ties go to FF, then SI, then
-    FC. Each measurement has its own denominator. A pitcher has no baseline on
-    their first date or before they have thrown a fastball.
-    """
     k = ["pitcher", "game_date"]
     keys_pt = k + ["pitch_type"]
     cols = ["release_speed", "pfx_x_n", "pfx_z"]
@@ -48,7 +41,6 @@ def prior_fastball_averages(raw):
 
 
 def with_prior_fastball_gaps(swings, raw):
-    """Copy of the swings with the three season-average fastball gaps replaced."""
     avg = prior_fastball_averages(raw)
     days = pd.to_datetime(swings["game_date"]).dt.normalize()
     idx = pd.MultiIndex.from_arrays([swings["pitcher"], days], names=avg.index.names)

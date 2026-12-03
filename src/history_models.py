@@ -1,4 +1,3 @@
-"""Preprocessing for the optional fastball-history sensitivity check."""
 from sklearn.base import clone
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.impute import SimpleImputer
@@ -6,7 +5,6 @@ from sklearn.pipeline import Pipeline
 
 
 def history_pipeline(published, features):
-    """Unfitted copy of a published pipeline that only uses `features`."""
     pipe = clone(published)
     parts = []
     for nm, tf, cols in pipe.named_steps["pre"].transformers:
