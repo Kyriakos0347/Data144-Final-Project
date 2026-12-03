@@ -1,11 +1,11 @@
 # Stage 6: Slides (handoff)
 
 ## What was done
-- Built the presentation as a Slides artifact: **https://claude.ai/artifact/HtEYXp1LpGVfanaxqsUYzC**
+- Built the presentation as a Slides artifact: https://claude.ai/artifact/HtEYXp1LpGVfanaxqsUYzC
   (15 slides, 16:9, speaker notes on every slide with the speaker's name).
 - Every number and figure comes from `handoff/01–05`, `results/*.csv` and `figures/*.png`. Nothing was re-rounded:
   metrics use the 3-decimal values from `handoff/04_models.md` (Brier at 4), percentages as written in the handoffs.
-- All five earlier handoffs were present, so there are **no placeholder slides**.
+- All five earlier handoffs were present, so there are no placeholder slides.
 - PDF export: `day#_session#_what_makes_a_pitch_unhittable.pdf` (day/session numbers pending from the team).
 
 ## Slide list and speaker split
@@ -28,10 +28,10 @@
 | 14 | Real-world readiness: limitations + what to solve first | Daniel | 04/05 limitations, checker notes |
 | 15 | Conclusion + Q&A | Daniel | — |
 
-**Timing (from the speaker notes):** Matthew ≈ 5.5 min (slides 1–6), Kyriakos ≈ 5 min (7–10), Daniel ≈ 6 min (11–15).
+Timing (from the speaker notes): Matthew ≈ 5.5 min (slides 1–6), Kyriakos ≈ 5 min (7–10), Daniel ≈ 6 min (11–15).
 Total is close to 15–16 min, so trim a sentence or two per slide if a rehearsal runs long.
 
-**Transitions** (one line, in the notes):
+Transitions (one line, in the notes):
 - End of slide 6 (Matthew → Kyriakos): "Kyriakos is going to show you how we turned these raw Statcast columns into features…"
 - End of slide 10 (Kyriakos → Daniel): "I'll hand it to Daniel, who'll open up the model and show what it actually learned…"
 

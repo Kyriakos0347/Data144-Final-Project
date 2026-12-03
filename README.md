@@ -1,16 +1,16 @@
 # What Makes a Pitch Unhittable?
 ### Predicting swing-and-miss outcomes in MLB with Statcast
 
-**Team:** Matthew Baur, Kyriakos Sioukas, Daniel Rascher
+Team: Matthew Baur, Kyriakos Sioukas, Daniel Rascher
 
 ## Question
-Given a pitch the batter swung at, what is the probability it's a whiff. Which pitch
+Given a pitch the batter swung at, what is the probability that it's a whiff, and which pitch
 characteristics (stuff, location, context) drive that probability?
 
-**Target (whiff = the batter swung and made no contact at all):**
-- Only pitches the batter **swung** at are used. Takes (balls, called strikes, HBP) are removed.
+Target: whiff means the batter swung and made no contact at all.
+- Only pitches the batter swung at are used. Takes (balls, called strikes, HBP) are removed.
 - `whiff = 1`: `swinging_strike`, `swinging_strike_blocked`. The bat never touched the ball.
-- `whiff = 0`: `foul`, `foul_tip`, `hit_into_play`. Any contact, however slight. A foul tip counts as
+- `whiff = 0`: `foul`, `foul_tip`, `hit_into_play`, meaning any contact, however slight. A foul tip counts as
   contact because the bat touched the ball (`FOUL_TIP_IS_WHIFF = False` in `src/features.py`).
 - Excluded: all bunt attempts (`foul_bunt`, `missed_bunt`, `bunt_foul_tip`) and `swinging_pitchout` (1 pitch).
   A bunt isn't a full swing.
@@ -37,18 +37,18 @@ figures/               # exported plots for slides
 pip install -r requirements.txt
 jupyter lab
 ```
-**Read `CONTRACTS.md` first.** Run `01_pull` once on a laptop, commit `data/raw/`, then everyone works from the repo.
+Read `CONTRACTS.md` first. Run `01_pull` once on a laptop, commit `data/raw/`, then everyone works from the repo.
 
 ## Known limitations
-- **Cutter-first pitchers get an odd fastball baseline.** The "primary fastball" is whichever of
+- Cutter-first pitchers get an odd fastball baseline. The "primary fastball" is whichever of
   four-seam (FF), sinker (SI) or cutter (FC) a pitcher threw most. For pitchers who throw the cutter most
   (Drew Rasmussen, Tanner Bibee, Chad Patrick), the cutter becomes the baseline, so their
-  four-seamers show `velo_diff_fb` of +5 to +8 mph. The metric is real, but it reads as "speed contrast."
+  four-seamers show `velo_diff_fb` of +5 to +8 mph. The metric is correct; it just measures speed contrast against the cutter.
   It affects roughly 1,500 of 337k swings, which is too few to move results. A fix would be to prefer FF/SI
-  and fall back to FC only when a pitcher throws neither. Left as is because of the deadline.
-- **The main model uses full-season fastball averages**, including pitches thrown after the swing being scored.
+  and fall back to FC only when a pitcher throws neither. We left it as is because of the deadline.
+- The main model uses full-season fastball averages, including pitches thrown after the swing being scored.
   Replacing them with averages available before each game date moved held-out average precision from
-  0.5946 to 0.5952 on the same swings. [Fastball-history comparison](handoff/07_fastball_history.md)
+  0.5946 to 0.5952 on the same swings (see the [fastball-history comparison](handoff/07_fastball_history.md)).
 - `in_zone` / `dist_from_zone` use a fixed plate half-width (0.83 ft) and Statcast's per-pitch batter zone
   estimates (`sz_top`/`sz_bot`). They agree with Statcast's own `zone` on 94.2% of swings; the
   disagreements are edge pitches.

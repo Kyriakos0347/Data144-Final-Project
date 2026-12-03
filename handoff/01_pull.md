@@ -1,11 +1,11 @@
-# Stage 1 — Data pull (handoff)
+# Stage 1: Data pull (handoff)
 
 ## What was done
 - Pulled the 2026 MLB season from Baseball Savant with `pybaseball.statcast()`, month by month, using the
   same code and date windows as `notebooks/01_pull.ipynb` (run as a script on a laptop, since cloud chats
-  can't reach Savant). Cache enabled.
+  can't reach Savant), with the pybaseball cache enabled.
 - Kept `game_type == "R"` only, subset to `RAW_COLS` (in that order), and wrote one parquet per month
-  (`compression="zstd"`, `index=False`). **Season = 2026; no fallback needed**, so `TRAIN_END`/`VALID_START` stay as is.
+  (`compression="zstd"`, `index=False`). The season is 2026, so no fallback is needed and `TRAIN_END`/`VALID_START` stay as is.
 
 ## Key numbers
 | File | Rows (pitches) | Size | Dates | Game days |
@@ -17,7 +17,7 @@
 | `data/raw/statcast_2026_07.parquet` | 109,421 | 3.66 MB | 07-01 → 07-31 | 28 |
 | `data/raw/statcast_2026_08.parquet` | 123,373 | 4.12 MB | 08-01 → 08-31 | 31 |
 | `data/raw/statcast_2026_09.parquet` | 106,356 | 3.57 MB | 09-01 → 09-27 | 27 |
-| **Total** | **716,792** | 23.96 MB | **2026-03-25 → 2026-09-27** | 184 |
+| Total | 716,792 | 23.96 MB | 2026-03-25 → 2026-09-27 | 184 |
 
 - 2,429 distinct games; 0 duplicate pitches on (`game_pk`, `at_bat_number`, `pitch_number`).
 - Removed by the `R` filter: 18,994 spring-training (`S`) pitches in the March window and
@@ -33,14 +33,14 @@
 
 ## Missing dates / errors
 - No pull errors; no empty months.
-- Only calendar gap inside the range: **2026-07-13 → 07-15** (All-Star break, no games scheduled).
+- The only calendar gap inside the range is 2026-07-13 → 07-15 (All-Star break, no games scheduled).
 - Nulls: ~0.37% of rows lack tracking (`pitch_type`, `release_speed`, `plate_x/z`, `pfx_*`, `sz_*`);
   `release_spin_rate` 0.53%, `spin_axis` 0.52%, `release_extension` 0.44%. `build_model_table` drops these via `dropna`.
 
-## Notes for Stage 2 — ⚠️ known problem
+## Notes for Stage 2: known problem
 - Dtypes are what pybaseball returns: pandas nullable `Int64`/`Float64` for numerics, string for text,
   `game_date` already `datetime64[ns]`. `release_spin_rate`, `spin_axis`, `zone` are `Int64`.
-- **`build_model_table(load_raw())` currently crashes** in `add_features` (`src/features.py`, the
+- `build_model_table(load_raw())` currently crashes in `add_features` (`src/features.py`, the
   `in_zone` line): `ValueError: cannot convert NA to integer`. With nullable `Float64`, rows with missing
   `plate_x`/`plate_z`/`sz_*` give `pd.NA` in `dist_from_zone`, and `(... == 0).astype(int)` can't cast NA.
   The same applies to `same_hand` if `p_throws`/`stand` were ever null. Raw data follows §1 (original dtypes),

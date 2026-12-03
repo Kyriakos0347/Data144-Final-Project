@@ -21,7 +21,7 @@ Location alone reached 0.5455 under both definitions. Pitch traits alone reached
 
 ## For the presentation
 
-On slide 8, label the initial fitting window **March 25 through June 30**. On slide 14, a sentence captures the sensitivity check: “Using only fastballs the pitcher had already thrown moved test average precision from 0.5946 to 0.5952.” The Skenes and Ohtani maps in the presentation use the primary model.
+On slide 8, label the initial fitting window March 25 through June 30. On slide 14, a sentence captures the sensitivity check: "Using only fastballs the pitcher had already thrown moved test average precision from 0.5946 to 0.5952." The Skenes and Ohtani maps in the presentation use the primary model.
 
 For slide 13, the highlighted Ohtani location has 31 full-season swings. Five of its 12 held-out swings were misses. That small sample makes the location a scouting hypothesis. Across all 299 held-out swings, Ohtani missed 100 times.
 

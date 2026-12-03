@@ -1,4 +1,4 @@
-# Stage 3 — EDA (handoff)
+# Stage 3: EDA (handoff)
 
 ## What was done
 - `notebooks/02_eda.ipynb` (executed, outputs saved) reads Stage 2's `data/model_table.parquet` (337,138 swings).
@@ -12,22 +12,22 @@
 
 | File | Takeaway (one sentence for the slide) |
 |---|---|
-| `figures/eda_class_balance.png` | **23% of swings are whiffs**, so the classes are imbalanced (≈ 1 whiff per 3.3 contacts) and we judge models on PR-AUC/log loss, not accuracy. |
-| `figures/eda_whiff_by_pitch_type.png` | **Breaking balls and offspeed pitches miss bats 1.8× as often as fastballs** (30.6% vs 17.0%), from the splitter (32.7%) down to the sinker (11.6%). |
-| `figures/eda_whiff_by_count.png` | **Whiff rate falls as balls pile up (25% at 0 balls → 17% at 3 balls); strikes barely move it**, because behind in the count pitchers throw more fastballs in the zone. |
-| `figures/eda_location_heatmap.png` | **Location dominates: 38% whiffs on swings outside the zone vs 13% inside.** Whiffs pile up below the zone and on the glove side, the same pattern for both hands mirrored. |
-| `figures/eda_velo_movement.png` | **Four-seamers get more whiffs with more velocity and more "rise"** (induced vertical break): 26.5% at 97+ mph and 18+ in vs 14.4% under 93 mph and 14 in. |
-| `figures/eda_handedness_flip.png` | **Mirroring lefties puts every pitch on one scale.** The average RHP–LHP gap in horizontal break drops from 18.9 in to 0.4 in, so one model can learn pitch shape for both hands. |
+| `figures/eda_class_balance.png` | 23% of swings are whiffs, so the classes are imbalanced (≈ 1 whiff per 3.3 contacts) and we judge models on PR-AUC/log loss, not accuracy. |
+| `figures/eda_whiff_by_pitch_type.png` | Breaking balls and offspeed pitches miss bats 1.8× as often as fastballs (30.6% vs 17.0%), from the splitter (32.7%) down to the sinker (11.6%). |
+| `figures/eda_whiff_by_count.png` | Whiff rate falls as balls pile up (25% at 0 balls → 17% at 3 balls); strikes barely move it, because behind in the count pitchers throw more fastballs in the zone. |
+| `figures/eda_location_heatmap.png` | Location dominates: 38% whiffs on swings outside the zone vs 13% inside. Whiffs pile up below the zone and on the glove side, the same pattern for both hands mirrored. |
+| `figures/eda_velo_movement.png` | Four-seamers get more whiffs with more velocity and more "rise" (induced vertical break): 26.5% at 97+ mph and 18+ in vs 14.4% under 93 mph and 14 in. |
+| `figures/eda_handedness_flip.png` | Mirroring lefties puts every pitch on one scale. The average RHP–LHP gap in horizontal break drops from 18.9 in to 0.4 in, so one model can learn pitch shape for both hands. |
 
 ## Key numbers
-**Class balance** (337,138 swings): ball in play 123,655 (36.7%), foul 128,568 (38.1%), foul tip 7,489 (2.2%, counted
-as contact), swinging strike 73,526 (21.8%), swinging strike blocked 3,900 (1.2%). **Whiff 77,426 = 23.0%, contact 77.0%.**
+Class balance (337,138 swings): ball in play 123,655 (36.7%), foul 128,568 (38.1%), foul tip 7,489 (2.2%, counted
+as contact), swinging strike 73,526 (21.8%), swinging strike blocked 3,900 (1.2%). Whiff 77,426 = 23.0%, contact 77.0%.
 
-**By pitch type** (types with ≥1,000 swings shown; FO 196, KN 97, CS 54, EP 7, FA 2 left off the chart):
+By pitch type (types with ≥1,000 swings shown; FO 196, KN 97, CS 54, EP 7, FA 2 left off the chart):
 FS 32.7% · KC 32.4% · SL 31.8% · CH 29.8% · ST 29.6% · CU 29.1% · SV 28.7% · FC 20.6% · FF 18.7% · SI 11.6%.
 Fastballs (FF/SI/FC) 17.0% vs everything else 30.6% (1.8×).
 
-**By count** (whiff rate):
+By count (whiff rate):
 | | 0 strikes | 1 strike | 2 strikes |
 |---|---:|---:|---:|
 | 0 balls | 24.4% | 25.4% | 25.4% |
@@ -38,19 +38,19 @@ Fastballs (FF/SI/FC) 17.0% vs everything else 30.6% (1.8×).
 - Likely reason: at 3 balls, 68.6% of swings are on fastballs (vs 55.1% at 0 balls) and 68.3% are in the zone (vs 60.3%).
   Count acts largely *through* pitch mix and location, so expect a small marginal gain from `balls`/`strikes` in the ablation.
 
-**Location:** in-zone 13.0%, out-of-zone 38.4% (RHP 12.9/38.5%, LHP 13.3/38.1%). Swings below the zone
+Location: in-zone 13.0%, out-of-zone 38.4% (RHP 12.9/38.5%, LHP 13.3/38.1%). Swings below the zone
 (`plate_z_norm < 0`) are 17.9% of all swings and whiff 50.1% of the time. RHP 235,938 swings (22.9%), LHP 101,200 (23.0%);
 LHP = 30% of swings. Bins are 0.2 ft × 0.125 zone-heights; cells with <40 swings are blank.
 
-**Four-seamers** (106,982 swings, mean 94.9 mph, mean IVB 15.6 in):
+Four-seamers (106,982 swings, mean 94.9 mph, mean IVB 15.6 in):
 - By velo: <92 14.7% · 92–94 16.5% · 94–96 18.6% · 96–98 20.7% · 98+ 25.0%
 - By IVB: <13 in 15.8% · 13–15 16.7% · 15–17 19.0% · 17–19 20.4% · 19+ 23.3%
 - 97+ mph & 18+ in: 26.5% (n=4,544); <93 mph & <14 in: 14.4% (n=7,322).
 
-**Handedness flip** (mean horizontal break, in; RHP / LHP): raw SI −15.0/+15.2, CH −14.2/+13.9, FF −7.8/+7.9,
+Handedness flip (mean horizontal break, in; RHP / LHP): raw SI −15.0/+15.2, CH −14.2/+13.9, FF −7.8/+7.9,
 SL +3.5/−4.5, ST +13.4/−13.8. After mirroring all signs agree (e.g. FF −7.8/−7.9). Mean |RHP−LHP| gap 18.9 in → 0.4 in.
 
-**Same-hand:** 23.7% same-hand vs 22.5% opposite-hand (not charted, small effect).
+Same-hand: 23.7% same-hand vs 22.5% opposite-hand (not charted, small effect).
 
 ## Decisions
 - Location heatmap uses true catcher's-view `plate_x` (rebuilt as `plate_x_n` with the lefty mirror undone), split by

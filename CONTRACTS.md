@@ -1,22 +1,22 @@
-# CONTRACTS — the interface between every stage
+# CONTRACTS: the interface between every stage
 
-**Read this before you touch the repo. Do not change anything in this file or in the constants
+Read this before you touch the repo. **Do not change anything in this file or in the constants
 of `src/features.py` without the whole team agreeing.** If something here is impossible, stop
 and write the problem in your `handoff/` note instead of working around it.
 
 ## Global rules
-- **The repo is the only handoff channel.** A stage is done when its outputs are pushed to `main`.
-- **Only write to paths you own** (table below). Read anything. `git pull --rebase` before every push.
-- **Constants come from `src/features.py`**, never retyped: `ALL_FEATURES`, `NUMERIC`, `CATEGORICAL`,
+- The repo is the only handoff channel. A stage is done when its outputs are pushed to `main`.
+- Only write to paths you own (table below). You can read anything. Run `git pull --rebase` before every push.
+- Import constants from `src/features.py`; never retype them: `ALL_FEATURES`, `NUMERIC`, `CATEGORICAL`,
   `ID_COLS`, `TARGET`, `SEED` (=144), `TRAIN_END` (2026-08-01), `VALID_START` (2026-07-01), `RAW_COLS`.
-- **Split:** train = `game_date < TRAIN_END`; test = `game_date >= TRAIN_END`. Tuning only on
+- Split: train = `game_date < TRAIN_END`; test = `game_date >= TRAIN_END`. Tuning only on
   train (fit on `< VALID_START`, validate on `[VALID_START, TRAIN_END)`). **Never tune on test.**
-- **Every data file < 95MB** (GitHub hard limit is 100MB). Parquet, `compression="zstd"`, `index=False`.
-- **Figures:** PNG, 200 dpi, 16:9-friendly (e.g. `figsize=(10, 5.6)`), readable titles + axis labels with
+- Keep every data file < 95MB (GitHub's hard limit is 100MB). Save as Parquet with `compression="zstd"`, `index=False`.
+- Figures: PNG, 200 dpi, 16:9-friendly (e.g. `figsize=(10, 5.6)`), readable titles and axis labels with
   units, saved as `figures/<stage>_<name>.png`.
-- **Every stage writes `handoff/<stage>.md`** with: what was done, decisions made, key numbers,
-  list of output files, known problems. The slides stage builds from these notes.
-- Season fallback: if 2026 data can't be pulled, stage 1 switches to 2025 and **the whole team**
+- Every stage writes `handoff/<stage>.md` with what was done, decisions made, key numbers,
+  a list of output files and known problems. The slides stage builds from these notes.
+- Season fallback: if 2026 data can't be pulled, stage 1 switches to 2025 and the whole team
   updates `TRAIN_END`/`VALID_START` years in `src/features.py` in one commit.
 
 ## Ownership & I/O
@@ -42,7 +42,7 @@ and write the problem in your `handoff/` note instead of working around it.
   `pitch_type` string; everything else in `ALL_FEATURES` numeric.
 
 ## §4 Modeling outputs
-- `models/best_model.joblib`: a fitted **sklearn `Pipeline`** (preprocessing included) such that
+- `models/best_model.joblib`: a fitted sklearn `Pipeline` (preprocessing included) such that
   `model.predict_proba(df[ALL_FEATURES])[:, 1]` returns P(whiff) for any DataFrame with those columns.
   Refit on the full train split. Also save each model as `models/<model_name>.joblib` if < 95MB.
 - `model_name` values: `logreg`, `adaboost`, `mlp`, `hgb` (optional).
